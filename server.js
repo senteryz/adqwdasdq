@@ -874,6 +874,11 @@ app.use((req, res) => {
 });
 
 // Start Server
-app.listen(PORT, () => {
-  console.log(`=== INDIAL Salon Server is running on http://localhost:${PORT} ===`);
-});
+if (!IS_VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`=== INDIAL Salon Server is running on http://localhost:${PORT} ===`);
+  });
+}
+
+module.exports = app;
+
