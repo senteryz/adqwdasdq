@@ -297,7 +297,11 @@ const readData = async () => {
       });
       const body = await res.json();
       if (body && body.result) {
-        return typeof body.result === 'string' ? JSON.parse(body.result) : body.result;
+        let parsed = typeof body.result === 'string' ? JSON.parse(body.result) : body.result;
+        if (typeof parsed === 'string') {
+          parsed = JSON.parse(parsed);
+        }
+        return parsed;
       }
     } catch (error) {
       console.error('Error reading from Redis REST:', error);
@@ -309,7 +313,11 @@ const readData = async () => {
       const client = await getRedisClient();
       const raw = await client.get(DATA_KEY);
       if (raw) {
-        return typeof raw === 'string' ? JSON.parse(raw) : raw;
+        let parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (typeof parsed === 'string') {
+          parsed = JSON.parse(parsed);
+        }
+        return parsed;
       }
     } catch (error) {
       console.error('Error reading from Redis URL:', error);
