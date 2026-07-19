@@ -460,6 +460,28 @@ app.get('/js/admin.js', (req, res) => {
 // API Routes
 // -------------------------------------------------------------
 
+// Debug Endpoint
+app.get('/api/admin/debug', async (req, res) => {
+  try {
+    const rawData = await readData();
+    res.json({
+      env: {
+        KV_REST_API_URL: !!process.env.KV_REST_API_URL,
+        UPSTASH_REDIS_REST_URL: !!process.env.UPSTASH_REDIS_REST_URL,
+        UPSTASH_REDIS_KV_REST_API_URL: !!process.env.UPSTASH_REDIS_KV_REST_API_URL,
+        useRedisRest,
+        useRedisUrl
+      },
+      dataType: typeof rawData,
+      isRawDataArray: Array.isArray(rawData),
+      dataKeys: rawData && typeof rawData === 'object' ? Object.keys(rawData) : null,
+      dataPreview: rawData
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message, stack: err.stack });
+  }
+});
+
 // 1. Fetch all public data
 app.get('/api/data', async (req, res) => {
   const data = await readData();
