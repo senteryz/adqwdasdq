@@ -298,7 +298,7 @@ const readData = async () => {
       const body = await res.json();
       if (body && body.result) {
         let parsed = typeof body.result === 'string' ? JSON.parse(body.result) : body.result;
-        if (typeof parsed === 'string') {
+        while (typeof parsed === 'string') {
           parsed = JSON.parse(parsed);
         }
         return parsed;
@@ -314,7 +314,7 @@ const readData = async () => {
       const raw = await client.get(DATA_KEY);
       if (raw) {
         let parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-        if (typeof parsed === 'string') {
+        while (typeof parsed === 'string') {
           parsed = JSON.parse(parsed);
         }
         return parsed;
