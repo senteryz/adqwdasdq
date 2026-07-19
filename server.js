@@ -318,7 +318,10 @@ const readData = async () => {
   return readLocalData();
 };
 
+let lastWriteError = null;
+
 const writeData = async (data) => {
+  lastWriteError = null;
   if (useRedisRest) {
     try {
       const res = await fetch(`${redisRestUrl}/set/${DATA_KEY}`, {
@@ -329,13 +332,23 @@ const writeData = async (data) => {
         },
         body: JSON.stringify(JSON.stringify(data)) // Value stored in Upstash should be a serialized string
       });
+      if (!res.ok) {
+        const text = await res.text();
+        lastWriteError = `Upstash HTTP ${res.status}: ${text}`;
+        console.error('Error writing to Redis REST:', lastWriteError);
+        return false;
+      }
       const body = await res.json();
       if (body && body.result === 'OK') return true;
+      
+      lastWriteError = `Upstash result: ${JSON.stringify(body)}`;
+      console.error('Error writing to Redis REST:', lastWriteError);
+      return false;
     } catch (error) {
+      lastWriteError = error.message;
       console.error('Error writing to Redis REST:', error);
       return false;
     }
-    return false;
   }
 
   if (useRedisUrl) {
@@ -344,6 +357,7 @@ const writeData = async (data) => {
       await client.set(DATA_KEY, JSON.stringify(data));
       return true;
     } catch (error) {
+      lastWriteError = error.message;
       console.error('Error writing to Redis URL:', error);
       return false;
     }
@@ -353,6 +367,7 @@ const writeData = async (data) => {
     fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf8');
     return true;
   } catch (error) {
+    lastWriteError = error.message;
     console.error('Error writing to database file:', error);
     return false;
   }
@@ -522,34 +537,39 @@ app.get('/api/admin/export', requireAdmin, async (req, res) => {
 
 // 2e. Admin: Import full database (restore backup)
 app.post('/api/admin/import', requireAdmin, async (req, res) => {
-  const incoming = req.body;
-  if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
-    return res.status(400).json({ error: 'Неверный формат файла базы данных.' });
-  }
-
-  const sections = ['services', 'gallery', 'reviews', 'masters', 'applications'];
-  const hasValidSection = sections.some((key) => Array.isArray(incoming[key]));
-  if (!hasValidSection) {
-    return res.status(400).json({ error: 'Файл не содержит корректных данных (услуги, галерея, мастера...).' });
-  }
-
-  const data = await readData();
-
-  sections.forEach((key) => {
-    if (Array.isArray(incoming[key])) {
-      data[key] = incoming[key];
+  try {
+    const incoming = req.body;
+    if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
+      return res.status(400).json({ error: 'Неверный формат файла базы данных.' });
     }
-  });
 
-  // Preserve admin password hash if present in the backup
-  if (incoming.adminPasswordHash) {
-    data.adminPasswordHash = incoming.adminPasswordHash;
-  }
+    const sections = ['services', 'gallery', 'reviews', 'masters', 'applications'];
+    const hasValidSection = sections.some((key) => Array.isArray(incoming[key]));
+    if (!hasValidSection) {
+      return res.status(400).json({ error: 'Файл не содержит корректных данных (услуги, галерея, мастера...).' });
+    }
 
-  if (await writeData(data)) {
-    res.json({ message: 'База данных успешно импортирована!' });
-  } else {
-    res.status(500).json({ error: 'Ошибка сохранения базы данных.' });
+    const data = await readData();
+
+    sections.forEach((key) => {
+      if (Array.isArray(incoming[key])) {
+        data[key] = incoming[key];
+      }
+    });
+
+    // Preserve admin password hash if present in the backup
+    if (incoming.adminPasswordHash) {
+      data.adminPasswordHash = incoming.adminPasswordHash;
+    }
+
+    if (await writeData(data)) {
+      res.json({ message: 'База данных успешно импортирована!' });
+    } else {
+      res.status(500).json({ error: `Ошибка сохранения базы данных: ${lastWriteError || 'Неизвестная ошибка хранилища.'}` });
+    }
+  } catch (error) {
+    console.error('Import error:', error);
+    res.status(500).json({ error: `Ошибка на сервере при импорте: ${error.message}` });
   }
 });
 

@@ -1066,7 +1066,16 @@ document.addEventListener('DOMContentLoaded', () => {
           },
           body: JSON.stringify(parsed),
         });
-        const result = await res.json();
+
+        let result;
+        const contentType = res.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+          result = await res.json();
+        } else {
+          const rawText = await res.text();
+          throw new Error(rawText || `Ошибка сервера (статус ${res.status})`);
+        }
+
         if (!res.ok) throw new Error(result.error || 'Ошибка импорта.');
 
         showToast(result.message || 'База данных импортирована!');
