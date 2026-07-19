@@ -233,14 +233,16 @@ const sanitizeInput = (str) => {
 // Database Helpers & Adapters (Local JSON file / Redis / Upstash REST)
 // -------------------------------------------------------------
 const DATA_KEY = 'indial_data';
-const redisRestUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const redisRestToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const redisRestUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || process.env.UPSTASH_REDIS_KV_REST_API_URL;
+const redisRestToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || process.env.UPSTASH_REDIS_KV_REST_API_TOKEN;
 const redisConnectionUrl = [
   process.env.KV_URL,
   process.env.KV_REDIS_URL,
   process.env.REDIS_URL,
   process.env.STORAGE_URL,
   process.env.UPSTASH_REDIS_URL,
+  process.env.UPSTASH_REDIS_KV_URL,
+  process.env.UPSTASH_REDIS_REDIS_URL,
 ].find((value) => /^rediss?:\/\//i.test(String(value || '')));
 
 const useRedisRest = !!(redisRestUrl && redisRestToken);
